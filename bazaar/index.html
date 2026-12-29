@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5ef">
+  <title>牛巴手记 · 大巴扎攻略</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./guides.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">牛</span>牛巴手记</a>
+      <label>游戏版本 <select id="season-select"></select></label>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">牛巴手记　 /　 THE BAZAAR</div>
+        <h1>大巴扎攻略<span>.</span></h1>
+        <p>选好角色，直接看最新攻略。<br>切换右上角的游戏版本，查看对应版本的攻略。</p>
+        <a href="#characters">选择角色　→</a>
+      </div>
+      <div class="hero-index" aria-hidden="true">
+        <div>ARCHIVE INDEX</div>
+        <strong id="hero-version"></strong>
+        <div>SEASON COLLECTION <span>●</span></div>
+      </div>
+    </section>
+    <section id="characters">
+      <div class="eyebrow">CHARACTER INDEX</div>
+      <h2>角色入口</h2>
+      <div class="character-grid" id="character-grid"></div>
+    </section>
+  </main>
+</body>
+</html>
