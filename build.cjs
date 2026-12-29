@@ -8,8 +8,10 @@ const roles = [
 function build(source, out) {
   if(fs.existsSync(out) && fs.readdirSync(out).length) throw Error('Choose an empty output directory');
   const routes=require("./routing.cjs")();
+  const stats=require('./analytics.cjs');
   const entries={};
   const put = (name, data) => {
+    if(name.endsWith('.html') && name!=='404.html') data=stats.inject(data);
     if(name.startsWith('bazaar/') && name.endsWith('/index.html')) {
       data=data.replace('<link rel="stylesheet" href="/bazaar/styles.css">',()=>'<style>'+read('bazaar/styles.css')+'</style>')
         .replace('</body>',()=>routes.script+'</body>');
@@ -62,6 +64,7 @@ window.onpageshow=()=>picker.value='${v}';
     if(v===versions[0]) put('bazaar/index.html',html);
   }
   routes.publish(put,entries);
+  stats.publish(put);
   if(redirect) put('_redirects',redirect);
   put('404.html','<!doctype html><meta charset="utf-8"><title>攻略未收录</title><a href="/bazaar/">返回牛巴手记</a>');
   console.log('Published versions:',versions.join(', '));

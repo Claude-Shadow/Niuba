@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>创作者中心 · 牛巴手记</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f3ec;color:#153f3a;margin:0 auto;padding:28px 5vw 70px;max-width:1240px;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}header{padding-bottom:20px;border-bottom:1px solid #ced5ca}h1{font:700 clamp(28px,4vw,48px) Georgia,serif;margin:32px 0 12px}h2{font-size:18px;margin:0 0 20px}button,input{font:inherit;border:1px solid #bccbc4;border-radius:9px;padding:10px 15px}button{background:#17473f;color:white;cursor:pointer}input{min-width:0;flex:1}
+form{max-width:540px;margin:12vh auto}article,form{background:#fffefa;border:1px solid #e3e3d8;padding:24px;border-radius:18px}small,p{color:#61736f}section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.hero{background:#133f39;color:white;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:18px;padding:30px;border-radius:18px;align-items:end}.hero b{display:block;font-size:clamp(22px,3vw,34px)}.hero div:first-child b{color:#ffcf8b;font:600 clamp(38px,6vw,70px) Georgia}.bars{height:150px;display:flex;align-items:end;gap:4px;margin-bottom:8px}.bars i{background:#377e70;flex:1;border-radius:5px 5px 0 0;min-height:2px}.bars i:last-child{background:#da9032}.bars i:hover{background:#efa445}.list{max-height:320px;overflow:auto}.list .row{padding:9px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}.tiles{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}.tiles span{text-align:center;background:#eee;padding:6px 0;border-radius:6px;font-size:13px}.tiles strong{display:block}.earned{color:#9e5a10}progress{accent-color:#267469;width:100%}a{color:inherit}
+@media(max-width:720px){section{grid-template-columns:1fr}.hero{grid-template-columns:1fr 1fr;padding:20px}article,form{padding:16px}.tiles span{font-size:11px}.bars{gap:2px}}
+</style>
+<header><strong>牛巴手记　/　创作者中心</strong><button id="exit" hidden>退出</button></header>
+<form id="login"><small>NIUBA　 /　 PRIVATE</small><h1>看看谁来读攻略了</h1><p>输入创作者密钥查看汇总数据。密钥只在本次页面中使用。</p><div class="row"><input id="key" type="password" placeholder="创作者密钥" required autocomplete="off" aria-label="创作者密钥"><button>查看</button></div><p id="msg" role="status"></p></form>
+<main hidden id="panel">
+<div class="row"><h1>阅读概览</h1><button id="refresh">刷新</button></div><p id="time"></p>
+<div class="hero" id="metrics"></div>
+<article style="margin-top:16px"><div class="row"><h2>近 30 天浏览量</h2><small id="peak"></small></div><div id="trend" class="bars"></div><div class="row"><small id="start"></small><small>今天</small></div></article>
+<section><article><h2>攻略排行</h2><div class="list" id="guides"></div></article><article><h2>创作里程碑</h2><div id="badges"></div></article></section>
+<article><h2>中国大陆 · 省级地区浏览量</h2><div class="tiles" id="map"></div><p id="note"></p></article>
+<section id="lists"></section>
+<small>按北京时间统计累计页面浏览量，刷新会重新计数。地区按网络出口估算。屏蔽脚本、网络失败或额度用尽都可能造成漏计。图中省份按大致方位排列。</small>
+</main>
+<script>
+const el=id=>document.getElementById(id),num=n=>Number(n).toLocaleString('zh-CN');
+const names=new Intl.DisplayNames(['zh-CN'],{type:'region'});
+const provinces='XJ新疆 XZ西藏 QH青海 GS甘肃 NM内蒙古 NX宁夏 SN陕西 SC四川 YN云南 CQ重庆 GZ贵州 GX广西 GD广东 HI海南 HL黑龙江 JL吉林 LN辽宁 BJ北京 TJ天津 HE河北 SX山西 HA河南 SD山东 JS江苏 SH上海 ZJ浙江 AH安徽 HB湖北 HN湖南 JX江西 FJ福建'.split(' ');
+const label=Object.fromEntries(provinces.map(x=>[x.slice(0,2),x.slice(2)]));
+const country=c=>c==='XX'?'未知':names.of(c)||c;
+function put(parent,tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
+function list(box,rows,format){
+ box.replaceChildren();
+ if(!rows.length)put(box,'p','等待第一条浏览记录');
+ for(const r of rows){const line=put(box,'div','','row');put(line,'span',format(r)).title='首次记录 '+r.since;put(line,'b',num(r.n))}
+}
+function render([days,countries,regions,pages,devices,sources,sites]){
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+ const date=i=>new Date(Date.parse(today)-86400000*i).toISOString().slice(0,10);
+ const counts=Object.fromEntries(days.map(d=>[d.day,d.n])),total=days.reduce((a,b)=>a+b.n,0);
+ const reached=countries.filter(r=>r.country!=='XX').length;
+ el('time').textContent=today+'　北京时间 · '+(total?'累计数据':'等待第一位读者');
+ el('metrics').replaceChildren();
+ for(const [k,v] of [['累计浏览量',total],['今日',counts[today]||0],['昨日',counts[date(1)]||0],['国家及地区',reached]])put(put(el('metrics'),'div',k),'b',num(v));
+ el('trend').replaceChildren();el('start').textContent=date(29);
+ const max=Math.max(1,...Array.from({length:30},(_,i)=>counts[date(i)]||0));
+ el('peak').textContent='历史单日最高 '+num(days[0]?.n||0);
+ for(let i=29;i>=0;i--){const d=date(i),v=counts[d]||0,b=put(el('trend'),'i','');b.style.height=100*v/max+'%';b.title=d+' · '+num(v);b.tabIndex=0;b.onfocus=b.onmouseenter=()=>el('peak').textContent=b.title}
+ const guides=pages.filter(r=>r.page.includes('/data/'));
+ list(el('guides'),guides,r=>r.page.split('/').slice(-2).join(' · ').replace('Stelle','史黛拉').replace('Jules','朱尔斯').replace('Hunter','卡洛克'));
+ el('badges').replaceChildren();
+ let acc=0;const milestones=days.slice().reverse().map(r=>[acc+=r.n,r.day]);
+ for(const [goal,title] of [[1,'初出茅庐'],[1000,'小有名气'],[10000,'声名鹊起'],[100000,'名扬天下'],[1000000,'百万传说']]){
+ const when=milestones.find(x=>x[0]>=goal)?.[1];
+ const row=put(el('badges'),'div','','row');put(row,'b',(when?'◆ ':'◇ ')+title,when?'earned':'');put(row,'small',when||num(goal)+' 次浏览');
+ if(!when){const bar=put(el('badges'),'progress','');bar.max=goal;bar.value=total;break}
+ }
+ const cn=regions.filter(r=>r.country==='CN'),byCode=Object.fromEntries(cn.map(r=>[r.region,r.n]));
+ el('map').replaceChildren();let lit=0;
+ ['........HL','...NM..JL.','XJ.GS..BJTJLN','.QHNX.SXHESD..','XZ.SCSNHA.AHJSSH','..CQHB..JXZJ.','..YNGZHN.FJ..','...GXGD....','....HI....'].forEach((line,i)=>{
+ let x=1;for(const c of line.match(/[A-Z]{2}|\./g)||[]){if(label[c]){const n=byCode[c]||0,t=put(el('map'),'span',label[c]);put(t,'strong',num(n));t.style.gridArea=(i+1)+' / '+x;if(n){lit++;t.style.background='rgba(33,122,95,'+(.15+.85*Math.log1p(n)/Math.log1p(cn[0].n))+')';if(n>Math.sqrt(cn[0].n))t.style.color='white'}}x++}
+ });
+ el('note').textContent='已点亮 '+lit+' / 31 个省级地区 · 未定位 '+num(cn.filter(r=>!label[r.region]).reduce((n,r)=>n+r.n,0));
+ el('lists').replaceChildren();
+ for(const [title,rows,fmt] of [['国家和地区',countries,r=>country(r.country)],['各地明细',regions,r=>country(r.country)+' · '+(r.country==='CN'?label[r.region]||r.region:r.region)],['设备',devices,r=>r.device],['访问来源',sources,r=>r.source],['入口域名',sites,r=>r.site],['全部页面',pages,r=>r.page]]){
+ const box=put(el('lists'),'article','');put(box,'h2',title);list(put(box,'div','','list'),rows,fmt)
+ }
+}
+let secret='';
+async function load(){
+ try{const res=await fetch('/_creator',{method:'POST',headers:{Authorization:'Bearer '+secret}});
+ if(!res.ok)throw Error(res.status===403?'密钥无效':'统计暂不可用');
+ render(await res.json());el('login').hidden=true;el('panel').hidden=el('exit').hidden=false;
+ }catch(e){el('msg').textContent=e.message;el('login').hidden=false;el('panel').hidden=true;secret=''}
+}
+el('login').onsubmit=e=>{e.preventDefault();secret=el('key').value.trim();el('key').value='';load()};
+el('refresh').onclick=load;el('exit').onclick=()=>location.reload();
+</script></html>
+
