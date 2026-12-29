@@ -1,9 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const roles = [
-  ['chef','厨师','Jules|Chef|厨师','#49324d','体系速查'],
+  ['chef','朱尔斯','Jules|Chef|厨师','#49324d','体系速查'],
   ['stelle','史黛拉','Stelle|史黛拉','#174b52','从开局到十胜'],
-  ['hunter','猎人','Hunter|猎人','#1c333a','查看攻略']
+  ['hunter','卡洛克','Hunter|猎人','#1c333a','查看攻略']
 ];
 function build(source, out) {
   if(fs.existsSync(out) && fs.readdirSync(out).length) throw Error('Choose an empty output directory');
