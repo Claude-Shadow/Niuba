@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const roles = [
   ['chef','朱尔斯','Jules|Chef|厨师','#49324d','体系速查'],
-  ['stelle','史黛拉','Stelle|史黛拉','#174b52','从开局到十胜'],
+  ['stelle','史黛拉','Stelle|史黛拉','#174b52','查看攻略'],
   ['hunter','卡诺克','Karnok|Hunter|猎人','#1c333a','查看攻略']
 ];
 function build(source, out) {
@@ -40,7 +40,7 @@ function build(source, out) {
     const dir=path.join(source,v);
     const files=fs.readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile()).map(f=>f.name);
     const options=versions.map(s=>'<option'+(v===s?' selected':'')+'>'+s+'</option>').join('');
-    const cards=roles.map(([id,name,aliases,bg,subtitle])=>{
+    const cards=roles.filter(([id])=>id!=="chef").map(([id,name,aliases,bg,subtitle])=>{
       const pattern=new RegExp('^('+aliases+')(?:[_-]'+v.replaceAll('.','[.]')+')?(?:[_-]v[0-9]+)?[.]html$','i');
       const match=files.filter(f=>pattern.test(f)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
       const file=match.find(f=>! /[_-]v\d+\.html$/i.test(f)) || match[0];
