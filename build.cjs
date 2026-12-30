@@ -3,7 +3,7 @@ const path = require('node:path');
 const roles = [
   ['chef','朱尔斯','Jules|Chef|厨师','#49324d','体系速查'],
   ['stelle','史黛拉','Stelle|史黛拉','#174b52','从开局到十胜'],
-  ['hunter','卡洛克','Hunter|猎人','#1c333a','查看攻略']
+  ['hunter','卡诺克','Karnok|Hunter|猎人','#1c333a','查看攻略']
 ];
 function build(source, out) {
   if(fs.existsSync(out) && fs.readdirSync(out).length) throw Error('Choose an empty output directory');
@@ -44,7 +44,13 @@ function build(source, out) {
       const pattern=new RegExp('^('+aliases+')(?:[_-]'+v.replaceAll('.','[.]')+')?(?:[_-]v[0-9]+)?[.]html$','i');
       const match=files.filter(f=>pattern.test(f)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
       const file=match.find(f=>! /[_-]v\d+\.html$/i.test(f)) || match[0];
-      const inner='<div class="portrait"><img alt="" class="'+id+'" src="/bazaar/assets/'+id+'.jpg"></div><div class="character-info"><div><strong>'+name+'</strong><small>'+(file?subtitle:'敬请期待')+'</small></div>'+(file?'<span class="card-arrow" aria-hidden="true">→</span>':'')+'</div>';
+      const cover=({stelle:'Stelle.png',hunter:'Karnok.png'})[id];
+      let image='bazaar/assets/'+id+'.jpg';
+      if(file && cover && files.includes(cover)){
+        image='bazaar/data/'+v+'/'+cover;
+        put(image,fs.readFileSync(path.join(dir,cover)));
+      }
+      const inner='<div class="portrait"><img alt="" class="'+id+'" src="/'+image+'"></div><div class="character-info"><div><strong>'+name+'</strong><small>'+(file?subtitle:'敬请期待')+'</small></div>'+(file?'<span class="card-arrow" aria-hidden="true">→</span>':'')+'</div>';
       const attrs=' class="character-card" style="--portrait-bg:'+bg+'"';
       if(!file) return '<article'+attrs+'>'+inner+'</article>';
       const url='bazaar/data/'+v+'/'+file;
