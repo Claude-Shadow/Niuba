@@ -45,7 +45,8 @@ function build(source, out) {
       if(name.endsWith('.html.gz') && !files.includes(name.slice(0,-3))) files.push(name.slice(0,-3));
     }
     const options=versions.map(s=>'<option'+(v===s?' selected':'')+'>'+s+'</option>').join('');
-    const cards=roles.map(([id,name,aliases,bg,subtitle])=>{
+    const paused = v === 'S21.0' ? ['chef','dragons'] : [];
+    const cards=roles.filter(([id])=>!paused.includes(id)).map(([id,name,aliases,bg,subtitle])=>{
       const pattern=new RegExp('^('+aliases+')(?:[_-]'+v.replaceAll('.','[.]')+')?(?:[_-]v[0-9]+)?[.]html$','i');
       const match=files.filter(f=>pattern.test(f)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
       const file=match.find(f=>! /[_-]v\d+\.html$/i.test(f)) || match[0];
