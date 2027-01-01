@@ -1,7 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const roles = [
-  ['chef','朱尔斯','Jules|Chef|厨师','#49324d','体系速查'],
+  ['dragons','双龙','Dragons','#382038','查看攻略'],
+  ['chef','朱尔斯','Jules|Chef|厨师','#49324d','查看攻略'],
   ['stelle','史黛拉','Stelle|史黛拉','#174b52','查看攻略'],
   ['hunter','卡诺克','Karnok|Hunter|猎人','#1c333a','查看攻略']
 ];
@@ -33,18 +34,23 @@ function build(source, out) {
   put('bazaar/styles.css',read('bazaar/styles.css'));
   for (const [id] of roles) {
     const img='bazaar/assets/'+id+'.jpg';
+    if(id==="dragons") continue;
     put(img,fs.readFileSync(path.join(__dirname,img)));
   }
   let redirect='';
   for(const v of versions) {
     const dir=path.join(source,v);
     const files=fs.readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile()).map(f=>f.name);
+    for(const name of files.slice()){
+      if(name.endsWith('.html.gz') && !files.includes(name.slice(0,-3))) files.push(name.slice(0,-3));
+    }
     const options=versions.map(s=>'<option'+(v===s?' selected':'')+'>'+s+'</option>').join('');
-    const cards=roles.filter(([id])=>id!=="chef").map(([id,name,aliases,bg,subtitle])=>{
+    const cards=roles.map(([id,name,aliases,bg,subtitle])=>{
       const pattern=new RegExp('^('+aliases+')(?:[_-]'+v.replaceAll('.','[.]')+')?(?:[_-]v[0-9]+)?[.]html$','i');
       const match=files.filter(f=>pattern.test(f)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
       const file=match.find(f=>! /[_-]v\d+\.html$/i.test(f)) || match[0];
-      const cover=({stelle:'Stelle.png',hunter:'Karnok.png'})[id];
+      if(!file) return '';
+      const cover=({chef:'Jules.png',dragons:'Dragons.png',stelle:'Stelle.png',hunter:'Karnok.png'})[id];
       let image='bazaar/assets/'+id+'.jpg';
       if(file && cover && files.includes(cover)){
         image='bazaar/data/'+v+'/'+cover;
@@ -54,7 +60,17 @@ function build(source, out) {
       const attrs=' class="character-card" style="--portrait-bg:'+bg+'"';
       if(!file) return '<article'+attrs+'>'+inner+'</article>';
       const url='bazaar/data/'+v+'/'+file;
-      put(url,fs.readFileSync(path.join(dir,file)));
+      const src=path.join(dir,file);
+      let data=fs.existsSync(src)?fs.readFileSync(src):require('node:zlib').gunzipSync(fs.readFileSync(src+'.gz'));
+      if(data.length>20*1024*1024){
+        data=data.toString().replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(_,encoded)=>{
+          const bytes=Buffer.from(encoded,'base64');
+          const asset='art/'+require('node:crypto').createHash('sha256').update(bytes).digest('hex')+'.webp';
+          put('bazaar/data/'+v+'/'+asset,bytes);
+          return './'+asset;
+        });
+      }
+      put(url,data);
       if(id==='stelle' && v==='S21.0') redirect=read('_redirects').replaceAll('/bazaar/data/S21.0/Stelle','/'+url.slice(0,-5));
       return '<a'+attrs+' href="/'+url+'">'+inner+'</a>';
     }).join('');
