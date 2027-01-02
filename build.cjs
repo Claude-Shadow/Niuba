@@ -6,16 +6,16 @@ const roles = [
   ['stelle','史黛拉','Stelle|史黛拉','#174b52','查看攻略'],
   ['hunter','卡诺克','Karnok|Hunter|猎人','#1c333a','查看攻略']
 ];
-function build(source, out) {
+function build(source, out, {localPreview=false}={}) {
   if(fs.existsSync(out) && fs.readdirSync(out).length) throw Error('Choose an empty output directory');
   const routes=require("./routing.cjs")();
   const stats=require('./analytics.cjs');
   const entries={};
   const put = (name, data) => {
-    if(name.endsWith('.html') && name!=='404.html') data=stats.inject(data);
+    if(!localPreview && name.endsWith('.html') && name!=='404.html') data=stats.inject(data);
     if(name.startsWith('bazaar/') && name.endsWith('/index.html')) {
       data=data.replace('<link rel="stylesheet" href="/bazaar/styles.css">',()=>'<style>'+read('bazaar/styles.css')+'</style>')
-        .replace('</body>',()=>routes.script+'</body>');
+        .replace('</body>',()=>localPreview ? '</body>' : routes.script+'</body>');
       entries['/'+name.slice(0,-10)]=data;
     }
     routes.record(name,data);
@@ -45,8 +45,7 @@ function build(source, out) {
       if(name.endsWith('.html.gz') && !files.includes(name.slice(0,-3))) files.push(name.slice(0,-3));
     }
     const options=versions.map(s=>'<option'+(v===s?' selected':'')+'>'+s+'</option>').join('');
-    const paused = v === 'S21.0' ? ['chef','dragons'] : [];
-    const cards=roles.filter(([id])=>!paused.includes(id)).map(([id,name,aliases,bg,subtitle])=>{
+    const cards=roles.map(([id,name,aliases,bg,subtitle])=>{
       const pattern=new RegExp('^('+aliases+')(?:[_-]'+v.replaceAll('.','[.]')+')?(?:[_-]v[0-9]+)?[.]html$','i');
       const match=files.filter(f=>pattern.test(f)).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}));
       const file=match.find(f=>! /[_-]v\d+\.html$/i.test(f)) || match[0];
@@ -86,6 +85,7 @@ window.onpageshow=()=>picker.value='${v}';
     put('bazaar/'+v+'/index.html',html);
     if(v===versions[0]) put('bazaar/index.html',html);
   }
+  if(localPreview) return;
   routes.publish(put,entries);
   stats.publish(put);
   if(redirect) put('_redirects',redirect);
